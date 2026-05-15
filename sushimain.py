@@ -25,6 +25,11 @@ app = FastAPI(
     openapi_url="/openapi.json"
 )
 
+@app.get("/", tags=["Raíz"])
+def root():
+    """Ruta raíz para comprobación de estado de Render y Clientes"""
+    return {"estado": "activo", "mensaje": "API POS Sushi funcionando correctamente"}
+
 # ===== CORS PARA WEB/MOBILE =====
 app.add_middleware(
     CORSMiddleware,
