@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: api-pos-sushi
+    runtime: docker
+    region: ohio
+    plan: free
+    branch: main

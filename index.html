@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sushi POS - Hermosillo</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- HEADER -->
+        <header class="header">
+            <div class="logo">
+                <i class="fa-solid fa-fish"></i>
+                <h1>Sushi POS <span class="badge">Hermosillo</span></h1>
+            </div>
+            <nav class="nav-roles" id="navRoles" style="display: none;">
+                <!-- Roles will be generated dynamically or toggled -->
+                <button class="nav-btn" data-role="inicio"><i class="fa-solid fa-house"></i> Inicio</button>
+                <button class="nav-btn" data-role="mesero"><i class="fa-solid fa-user-tie"></i> Mesero</button>
+                <button class="nav-btn" data-role="cocina"><i class="fa-solid fa-fire-burner"></i> Cocina</button>
+                <button class="nav-btn" data-role="mostrador"><i class="fa-solid fa-cash-register"></i> Mostrador</button>
+                <button class="nav-btn" data-role="admin"><i class="fa-solid fa-chart-line"></i> Admin</button>
+                <button class="nav-btn text-danger" data-role="logout" onclick="app.logout()"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+            </nav>
+            <div class="user-status">
+                <span id="apiStatus" class="status-indicator"><i class="fa-solid fa-circle"></i> Conectando...</span>
+                <span id="userLoggedName" class="badge" style="display:none; margin-left: 10px;"></span>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-container">
+            <!-- VISTA: LOGIN -->
+            <section id="view-login" class="view-section active">
+                <div class="login-container">
+                    <div class="glass-card login-card">
+                        <div class="text-center mb-4">
+                            <i class="fa-solid fa-user-circle fa-4x text-primary mb-2"></i>
+                            <h2>Iniciar Sesión</h2>
+                            <p class="text-muted">Ingresa tus credenciales para continuar</p>
+                        </div>
+                        <form id="formLogin" onsubmit="event.preventDefault(); app.login();">
+                            <div class="form-group">
+                                <label>Usuario</label>
+                                <input type="text" id="loginUsuario" required autocomplete="username">
+                            </div>
+                            <div class="form-group">
+                                <label>Contraseña</label>
+                                <input type="password" id="loginPassword" required autocomplete="current-password">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Ingresar <i class="fa-solid fa-arrow-right"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: INICIO -->
+            <section id="view-inicio" class="view-section">
+                <div class="hero-section">
+                    <div class="glass-card text-center">
+                        <h2>Bienvenido al Sistema POS</h2>
+                        <p>Selecciona tu rol en la barra superior para comenzar.</p>
+                        <div class="quick-stats" id="inicioQuickStats">
+                            <!-- Stats loaded dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: MESERO -->
+            <section id="view-mesero" class="view-section">
+                <div class="view-header">
+                    <h2>Panel de Mesero</h2>
+                    <div class="actions">
+                        <button class="btn btn-primary" onclick="app.showModal('modalNuevaOrden')"><i class="fa-solid fa-plus"></i> Nueva Orden</button>
+                        <button class="btn btn-secondary" onclick="app.loadMenuMesero()"><i class="fa-solid fa-book-open"></i> Ver Menú</button>
+                    </div>
+                </div>
+                <div class="content-grid" id="meseroOrdenesContainer">
+                    <!-- Orders will be rendered here -->
+                </div>
+            </section>
+
+            <!-- VISTA: COCINA -->
+            <section id="view-cocina" class="view-section">
+                <div class="view-header">
+                    <h2>KDS - Panel de Cocina</h2>
+                    <div class="actions">
+                        <button class="btn btn-icon" onclick="app.loadCocina()"><i class="fa-solid fa-rotate-right"></i></button>
+                    </div>
+                </div>
+                <div class="kds-container">
+                    <div class="kds-column glass-card" id="kdsFria">
+                        <h3 class="kds-title"><i class="fa-solid fa-snowflake"></i> Barra Fría</h3>
+                        <div class="kds-items" id="kdsFriaItems"></div>
+                    </div>
+                    <div class="kds-column glass-card" id="kdsCaliente">
+                        <h3 class="kds-title"><i class="fa-solid fa-fire"></i> Cocina Caliente</h3>
+                        <div class="kds-items" id="kdsCalienteItems"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA: MOSTRADOR -->
+            <section id="view-mostrador" class="view-section">
+                <div class="view-header">
+                    <h2>Caja y Mostrador</h2>
+                    <div class="actions">
+                        <button class="btn btn-icon" onclick="app.loadMostrador()"><i class="fa-solid fa-rotate-right"></i></button>
+                    </div>
+                </div>
+                <div class="content-grid" id="mostradorOrdenesContainer">
+                    <!-- Orders ready to pay/deliver -->
+                </div>
+            </section>
+
+            <!-- VISTA: ADMIN -->
+            <section id="view-admin" class="view-section">
+                <div class="view-header">
+                    <h2>Panel Administrativo</h2>
+                    <div class="actions">
+                        <button class="btn btn-secondary" onclick="app.loadAdminInventario()"><i class="fa-solid fa-boxes-stacked"></i> Inventario</button>
+                        <button class="btn btn-primary" onclick="app.loadAdminDashboard()"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
+                    </div>
+                </div>
+                <div id="adminContentArea">
+                    <!-- Dynamic admin content -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODALES -->
+    <div id="modalNuevaOrden" class="modal">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h3>Crear Nueva Orden</h3>
+                <button class="btn-close" onclick="app.closeModal('modalNuevaOrden')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="formNuevaOrden">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Mesa</label>
+                            <input type="number" id="ordenMesa" required min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Mesero</label>
+                            <input type="text" id="ordenMesero" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Selecciona los Platillos</label>
+                        <div class="visual-menu-grid" id="ordenVisualMenu">
+                            <!-- Visual cards loaded dynamically -->
+                        </div>
+                    </div>
+                    <div class="orden-items-list" id="ordenItemsList">
+                        <!-- Added items -->
+                    </div>
+                    <div class="form-group">
+                        <label>Notas para la orden</label>
+                        <textarea id="ordenNotas" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <div class="order-total-preview">Total est: $<span id="ordenTotalEst">0.00</span></div>
+                <button class="btn btn-primary" onclick="app.submitNuevaOrden()">Crear Orden</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalPago" class="modal">
+        <div class="modal-content glass-card modal-sm">
+            <div class="modal-header">
+                <h3>Registrar Pago</h3>
+                <button class="btn-close" onclick="app.closeModal('modalPago')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="pago-summary">
+                    <p>Orden: <strong id="pagoOrderId"></strong></p>
+                    <h2 class="pago-total">Total: $<span id="pagoTotalMonto">0.00</span></h2>
+                </div>
+                <form id="formPago">
+                    <div class="form-group">
+                        <label>Método de Pago</label>
+                        <select id="pagoMetodo" class="select-styled" required>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Tarjeta">Tarjeta</option>
+                            <option value="Transferencia">Transferencia</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Monto Recibido</label>
+                        <input type="number" id="pagoMontoRecibido" required step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Cajero</label>
+                        <input type="text" id="pagoCajero" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success w-100" onclick="app.submitPago()">Completar Pago</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification System -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
